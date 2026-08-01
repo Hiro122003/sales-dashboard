@@ -1,0 +1,64 @@
+# ===== 生成物 (load_excel.py / アップロード / レポート生成で作られる) =====
+data/rental.db
+data/backup/
+data/cache/
+
+# 旧スクリプト (scripts/export_report*.py) の出力先。
+# レポートは backend/scripts/export_report.py で1秒で再生成できるため、
+# バイナリをリポジトリに置かない。
+docs/report/
+
+# ===== 秘密情報 =====
+# 現時点では該当ファイルは無いが、デプロイ時に増える可能性があるため先に塞いでおく
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+secrets.json
+credentials.json
+
+# ===== Python =====
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== Node / Next.js =====
+node_modules/
+frontend/.next/
+frontend/out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# ===== Claude Code =====
+# ローカル環境のパス (ユーザー名を含む) と実行履歴が入るため公開しない。
+# .claude/skills/ はプロジェクトの一部なのでコミットする
+.claude/settings.local.json
+
+# ===== ログ・一時ファイル =====
+*.log
+npm-debug.log*
+yarn-error.log*
+tmp/
+temp/
+
+# ===== OS / エディタ =====
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp

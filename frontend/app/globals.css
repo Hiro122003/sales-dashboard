@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/*
+  配色は backend/app/dashboard/theme.py と同じ値。
+  Dash と Next.js で見た目が完全に揃うことは求めないが、**色だけは共通にする**。
+
+  Tailwind v4 では tailwind.config.ts ではなく、この @theme に書く。
+  ここに --color-xxx を定義すると bg-xxx / text-xxx / border-xxx が使えるようになる。
+*/
+@theme {
+  --color-primary: #4c78a8; /* 青。基本の系列色 */
+  --color-accent: #e45756; /* 赤。強調・警告 */
+  --color-sub: #f58518; /* 橙。2番目の系列 */
+  --color-graph-green: #54a24b; /* 緑。3番目の系列 */
+  --color-light: #b7c4d8; /* 薄青。比較対象・前年など */
+  --color-ink: #1f2a37; /* 本文テキスト */
+  --color-muted: #6b7280; /* 補助テキスト */
+  --color-canvas: #f7f8fa; /* 画面の背景 */
+
+  --font-sans: "Meiryo", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* 数字を並べたときに桁が揃うようにする */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
