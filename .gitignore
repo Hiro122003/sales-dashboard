@@ -42,6 +42,10 @@ frontend/out/
 *.tsbuildinfo
 next-env.d.ts
 
+# ===== 開発ツールの作業用 =====
+# serena (MCPサーバ) がプロジェクト解析のキャッシュを置く
+.serena/
+
 # ===== Claude Code =====
 # ローカル環境のパス (ユーザー名を含む) と実行履歴が入るため公開しない。
 # .claude/skills/ はプロジェクトの一部なのでコミットする

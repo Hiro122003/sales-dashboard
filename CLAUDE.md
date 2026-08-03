@@ -402,6 +402,17 @@ Dash と Next.js で見た目が完全に揃うことは求めないが、**色�
 npm run dev --prefix frontend
 ```
 
+**`npm run dev` の起動中に `npm run build` を実行しないこと。**
+どちらも `frontend/.next` を使うため、本番ビルドの生成物と開発用の生成物が混ざり、
+`Could not find the module ... in the React Client Manifest` というエラーで
+画面が表示されなくなる。ビルドを試すときは dev を止めてから行う。
+
+壊れた場合は `.next` を消せば直る (dev を止めてから実行)。
+
+```bash
+npm run clean --prefix frontend
+```
+
 起動後のURL:
 
 - `http://localhost:8000/docs` — API仕様 (OpenAPI)

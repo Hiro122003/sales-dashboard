@@ -28,7 +28,19 @@ def get_connection(db_path=None):
     # 親ディレクトリが無いと sqlite3.connect が失敗するので先に作る
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    conn = sqlite3.connect(db_path)
+    # ★check_same_thread=False が必要★
+    #
+    # FastAPIは同期の依存関係 (get_db) とエンドポイント本体を、
+    # スレッドプールの**別々のスレッド**で実行することがある。
+    # 既定 (True) だと「接続を作ったスレッド以外から使った」と判断されて
+    #   sqlite3.ProgrammingError: SQLite objects created in a thread
+    #   can only be used in that same thread
+    # で500になる。同時アクセスがあると再現する
+    # (逐次アクセスだと同じスレッドが再利用されるので気づきにくい)。
+    #
+    # 接続はリクエストごとに作って閉じており、1つの接続を複数リクエストで
+    # 共有しないため、このチェックを外しても競合は起きない。
+    conn = sqlite3.connect(db_path, check_same_thread=False)
 
     # 行を列名でも参照できるようにする (row["contract_id"] のように書ける)
     conn.row_factory = sqlite3.Row

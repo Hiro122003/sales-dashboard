@@ -1,0 +1,34 @@
+# Render のデプロイ設定。
+#
+# GitHub と連携させると、この設定を読んで自動でサービスを作ってくれる
+# (Render の画面で Blueprint として取り込む)。
+# 画面から手動で設定する場合もこのファイルの値をそのまま入れればよい。
+#
+# ★無料プランの注意★
+# 15分アクセスが無いとスリープし、次の1回目のアクセスに30〜60秒かかる。
+# ポートフォリオとして「リンクを1回クリックしてもらう」用途では、
+# この待ち時間が気になる場合は有料プランか他のサービスを検討する。
+
+services:
+  - type: web
+    name: rental-dashboard
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore # 日本から一番近い
+
+    # Render は待ち受けポートを PORT で渡してくる。
+    # Dockerfile の CMD が ${PORT:-8000} を読むので設定は不要
+
+    # 稼働確認に使うパス。ここが200を返さないとデプロイ失敗とみなされる
+    healthCheckPath: /api/health
+
+    # main に push すると自動でデプロイする
+    branch: main
+    autoDeploy: true
+
+    envVars:
+      # データは永続化しない (イメージに焼き込んだ初期データに戻る)。
+      # ディスクを付けていないので、アップロードは再起動で消える
+      - key: PYTHONUNBUFFERED
+        value: "1"

@@ -4,6 +4,7 @@
 Path(__file__).parent... を書き直さないこと (基準点がずれる事故を防ぐため)。
 """
 
+import os
 from pathlib import Path
 
 # このファイルは backend/app/config.py にある。
@@ -23,6 +24,12 @@ REPORT_CACHE_PATH = CACHE_DIR / "report.pptx"
 
 # スキーマ定義 (DDL) の場所
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
+
+# Next.js を静的書き出しした結果の置き場。
+# ここにファイルがあれば FastAPI が "/" で配信する (本番の単一コンテナ構成)。
+# 開発中は存在しないので、その場合は /docs へリダイレクトする。
+# 環境変数で差し替えられるようにしてある (Dockerイメージ内の配置に合わせるため)。
+FRONTEND_DIR = Path(os.environ.get("FRONTEND_DIR", BASE_DIR / "frontend" / "out"))
 
 # ---------------------------------------------------------------
 # データの前提 (分析フェーズで確定した値)

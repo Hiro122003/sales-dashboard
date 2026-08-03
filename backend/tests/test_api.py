@@ -39,11 +39,34 @@ def test_health(client):
     assert データ["contract_count"] == 契約数
 
 
-def test_ルートはドキュメントへ飛ぶ(client):
+def test_ルートの扱いはフロントエンドの有無で決まる(client):
+    """★本番は "/" でNext.jsの静的書き出しを配信する★
+
+    frontend/out がある   → そこを配信する (単一コンテナ構成)
+    frontend/out が無い   → 開発中とみなして /docs へ送る
+
+    どちらの場合も、"/" が /api や /dash を飲み込んでいないことが重要。
+    """
+    from backend.app import config
+
     応答 = client.get("/", follow_redirects=False)
 
-    assert 応答.status_code == 307
-    assert 応答.headers["location"] == "/docs"
+    if config.FRONTEND_DIR.is_dir():
+        # 静的書き出しを配信している
+        assert 応答.status_code == 200
+        assert "レンタル売上ダッシュボード" in 応答.text
+    else:
+        # まだビルドしていない状態
+        assert 応答.status_code == 307
+        assert 応答.headers["location"] == "/docs"
+
+
+def test_フロントエンドをマウントしてもAPIとDashが生きている(client):
+    """★"/" は何にでも当たるので、マウント順を間違えると全部飲み込む★"""
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/kpi").json()["total_revenue"] == 総売上
+    assert client.get("/docs").status_code == 200
+    assert client.get("/dash/revenue").status_code == 200
 
 
 def test_OpenAPIが生成できる(client):

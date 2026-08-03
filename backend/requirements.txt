@@ -1,0 +1,28 @@
+# アプリの実行に必要なもの。ローカルの .venv と同じバージョンに固定してある。
+#
+# 開発・テスト用 (pytest / httpx) は requirements-dev.txt に分けてある。
+# 本番イメージを小さくするため、実行に不要なものは入れない。
+
+# --- Web ---
+fastapi==0.141.1
+uvicorn[standard]==0.52.0
+a2wsgi==1.10.10
+python-multipart==0.0.32
+
+# --- データ処理 ---
+pandas==3.0.5
+numpy==2.5.1
+openpyxl==3.1.5
+
+# --- ダッシュボード ---
+dash==4.4.1
+plotly==6.9.0
+
+# --- 併売分析 ---
+# mlxtend は scikit-learn / scipy に依存する
+mlxtend==0.25.0
+scikit-learn==1.9.0
+scipy==1.18.0
+
+# --- レポート出力 ---
+python-pptx==1.0.2

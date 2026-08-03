@@ -15,6 +15,7 @@ from a2wsgi import WSGIMiddleware
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .dashboard.app import create_dash_app
@@ -82,16 +83,30 @@ app.include_router(report.router)
 app.include_router(ml.router)
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    """ルートに来たらAPIドキュメントへ送る。"""
-    return RedirectResponse(url="/docs")
-
-
 # Dashは WSGI アプリなので、ASGI に変換してマウントする。
 # fastapi.middleware.wsgi.WSGIMiddleware は非推奨なので a2wsgi を使う。
 #
-# マウントは最後に行う。"/dash" は前方一致で他のルートより広く当たるため、
-# 先にマウントすると /api や /docs を飲み込む可能性がある。
+# ★マウントの順番が重要★
+# Starlette はルートを登録順に照合する。"/" は何にでも当たるので、
+# 必ず /api・/docs・/dash より **後** にマウントすること。
+# 先に置くとAPIもDashも全部フロントエンドに飲み込まれる。
 dash_app = create_dash_app()
 app.mount("/dash", WSGIMiddleware(dash_app.server))
+
+
+# Next.js を静的書き出しした結果があれば、"/" で配信する (本番の単一コンテナ構成)。
+# 無ければ開発中とみなして /docs へ送る。
+if config.FRONTEND_DIR.is_dir():
+    # html=True にすると /about → about/index.html を解決してくれる。
+    # Next.js 側で trailingSlash: true にしてあるのはこのため
+    app.mount(
+        "/",
+        StaticFiles(directory=config.FRONTEND_DIR, html=True),
+        name="frontend",
+    )
+else:
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        """フロントエンドが無いときはAPIドキュメントへ送る。"""
+        return RedirectResponse(url="/docs")

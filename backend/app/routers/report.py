@@ -8,7 +8,7 @@
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response
 
 from ..db import get_db
 from ..services import report as report_service
@@ -39,7 +39,7 @@ def _日本語ファイル名のヘッダ(ファイル名):
 @router.get(
     "/pptx",
     summary="レポートをPowerPointでダウンロード",
-    response_class=StreamingResponse,
+    response_class=Response,
     responses={
         200: {
             "content": {PPTX_MEDIA_TYPE: {}},
@@ -66,10 +66,16 @@ def download_pptx(
     except report_service.レポート生成中止 as エラー:
         raise HTTPException(status_code=500, detail=str(エラー))
 
-    from io import BytesIO
-
-    return StreamingResponse(
-        BytesIO(中身),
+    # ★StreamingResponse を使わないこと★
+    #
+    # BytesIO を StreamingResponse に渡すと、中身を**行単位**で反復する。
+    # pptx はZIPなので改行コードが大量に含まれ、細切れのチャンクが
+    # 何千個も生成されて配信が数秒かかる (コンテナ越しだとさらに遅い)。
+    #
+    # メモリ上に全部ある以上、Response で一度に返すのが正しい。
+    # Content-Length も付くのでブラウザが進捗を出せる。
+    return Response(
+        content=中身,
         media_type=PPTX_MEDIA_TYPE,
         headers=_日本語ファイル名のヘッダ(report_service.REPORT_FILENAME),
     )
