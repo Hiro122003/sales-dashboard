@@ -5,13 +5,37 @@
 
 > 扱っているのは**ダミーデータ**で、実在の企業・個人とは関係ありません。
 
+## 🔗 デモ
+
+### **https://rental-dashboard-r4pa.onrender.com**
+
+> **初回アクセスは起動に30〜60秒かかります。**
+> 無料プランのため、15分アクセスが無いとサーバがスリープします。
+> 画面が出ないときは少し待ってから再読み込みしてください。
+
+| | |
+|---|---|
+| [トップ](https://rental-dashboard-r4pa.onrender.com/) | KPIサマリー |
+| [売上サマリー](https://rental-dashboard-r4pa.onrender.com/dash/revenue) | 月次推移・年度比較・増減分解 |
+| [商品分析](https://rental-dashboard-r4pa.onrender.com/dash/products) | ABC分析・カテゴリ構成 |
+| [顧客分析](https://rental-dashboard-r4pa.onrender.com/dash/customers) | 集中度カーブ・上位顧客 |
+| [稼働・継続](https://rental-dashboard-r4pa.onrender.com/dash/utilization) | 延長率・コホート |
+| [併売分析](https://rental-dashboard-r4pa.onrender.com/dash/ml) | 共起行列・アソシエーションルール |
+| [API仕様](https://rental-dashboard-r4pa.onrender.com/docs) | OpenAPI |
+
+`/upload` からのデータ取り込みも試せますが、**サーバの再起動で初期状態に戻ります**
+（デモのためデータを永続化していません）。
+
+---
+
 | | |
 |---|---|
 | データ規模 | 26,531明細 / 8,182契約 / 325顧客 / 22商品 / 10地域 |
 | 対象期間 | 2024-04 〜 2026-03（FY2024・FY2025 のちょうど2年分） |
 | グラフ | 28個（Dash 5画面） |
 | APIエンドポイント | 34個（OpenAPI ドキュメント付き） |
-| テスト | 233件 |
+| テスト | 238件 |
+| デプロイ | 単一Dockerコンテナ（Python 1プロセス）/ Render |
 
 ---
 
@@ -95,12 +119,26 @@ docs/screenshots/ にPNGを置き、以下のコメントを外します。
 
 ## アーキテクチャ
 
+**開発時** — Next.js の開発サーバを立て、`/api` と `/dash` をバックエンドへ転送します。
+
 ```
 Next.js (:3000)  ──▶  FastAPI (:8000)  ──▶  SQLite
                         ├─ /api/*   JSON API
                         └─ /dash/*  Dash (a2wsgi でマウント)
                              ↑ 両方とも services/ を直接呼ぶ
 ```
+
+**本番** — Next.js を静的書き出しし、**FastAPI が3つすべてを配信**します。
+
+```
+単一Dockerコンテナ (Python 1プロセス)
+  /        Next.js の静的書き出し
+  /dash/*  Dash
+  /api/*   JSON API
+```
+
+Node はビルド時にしか使わないので、実行イメージに Node ランタイムは含まれません。
+プロセスが1つで済み、`/api` も `/dash` も最初から同一オリジンになるため CORS も不要です。
 
 **集計ロジックは `services/` に集約**し、FastAPIのルーターもDashのコールバックも同じ関数を呼びます。
 DashがHTTP経由で自分のプロセスのAPIを叩くことはしません
@@ -172,7 +210,7 @@ Next.js が `/api` と `/dash` をバックエンドに転送しているので�
 ## コマンド
 
 ```bash
-# テスト（233件）
+# テスト（238件）
 .\.venv\Scripts\python -m pytest backend/tests -v
 ```
 
@@ -185,6 +223,30 @@ Next.js が `/api` と `/dash` をバックエンドに転送しているので�
 # .next が壊れたときの復旧（devを止めてから）
 npm run clean --prefix frontend
 ```
+
+> `npm run dev` の起動中に `npm run build` を実行しないでください。
+> どちらも `frontend/.next` を使うため、生成物が混ざって画面が表示されなくなります。
+
+---
+
+## Dockerで動かす
+
+本番と同じ構成（Python 1プロセス）を手元で試せます。
+
+```bash
+docker build -t rental-dashboard .
+```
+
+```bash
+docker run --rm -p 8080:8000 rental-dashboard
+```
+
+http://localhost:8080 で全画面が開きます。**フロントエンドの起動は不要です。**
+
+ビルド時に `load_excel.py` が走るため、**検算に通らなければイメージは作られません。**
+数字が壊れた状態でデプロイされることがない仕組みにしています。
+
+デプロイ手順は [docs/deploy.md](docs/deploy.md) にまとめてあります。
 
 ---
 
@@ -297,7 +359,7 @@ POST /api/upload/commit    → バックアップ → 投入 → 検算 → 確�
 │   │   ├── etl.py             Excel → DB の変換と検算
 │   │   └── schema.sql
 │   ├── scripts/               CLI（取り込み・レポート生成）
-│   └── tests/                 233件
+│   └── tests/                 238件
 └── frontend/                  Next.js（トップ / 紹介 / アップロード）
 ```
 
